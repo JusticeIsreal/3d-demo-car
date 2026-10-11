@@ -1,6 +1,6 @@
-# Toyota 3D Configurator
+# OgaAutos
 
-A Vite + React + TypeScript + React Three Fiber demo built around the supplied `sample.glb`.
+A Next.js + React + TypeScript + React Three Fiber demo. Booking and prototype-screen state live in Zustand.
 
 ## Run
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Then open the local URL printed by Vite.
+Then open the local URL printed by Next.js.
 
 ## Model
 

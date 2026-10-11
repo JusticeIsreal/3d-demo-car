@@ -11,7 +11,7 @@ export type Car = {
   image: string
 }
 
-export const brands = ['Toyota', 'Mercedes-Benz', 'BMW', 'Tesla'] as const
+export const brands = ['Toyota', 'Mercedes-Benz', 'BMW', 'Tesla', 'Chevy'] as const
 
 const commons = 'https://upload.wikimedia.org/wikipedia/commons/'
 
@@ -43,10 +43,47 @@ export const cars: Car[] = [
     image: commons + 'e/e7/Tesla_Model_Y_Premium_%28Facelift%29_%E2%80%93_f_05052026.jpg' },
   { id: 'tesla-model-s', brand: 'Tesla', model: 'Model S', year: 2023, category: 'Sedan', seats: 5, fuel: 'Electric', dailyRate: 149,
     image: commons + '9/9e/Tesla_Model_S_%28Facelift_ab_04-2016%29_%28cropped%29.jpg' },
+
+  { id: 'chevy-malibu', brand: 'Chevy', model: 'Malibu', year: 2023, category: 'Sedan', seats: 5, fuel: 'Petrol', dailyRate: 58,
+    image: commons + '6/68/2023_Chevrolet_Malibu_RS_Auto.jpg' },
+  { id: 'chevy-equinox', brand: 'Chevy', model: 'Equinox', year: 2025, category: 'SUV', seats: 5, fuel: 'Petrol', dailyRate: 74,
+    image: commons + 'c/c5/2025_Chevrolet_Equinox_Activ_%28United_States%29_front_view.jpg' },
+  { id: 'chevy-tahoe', brand: 'Chevy', model: 'Tahoe', year: 2021, category: 'SUV', seats: 8, fuel: 'Petrol', dailyRate: 139,
+    image: commons + 'd/d7/15-20_Chevrolet_Tahoe_LT.jpg' },
 ]
 
 // Approximate manufacturer figures for the trim in each photo; check before quoting to customers.
 export type Specs = { hp: number; accel: number; topSpeed: number; drive: 'FWD' | 'RWD' | 'AWD' | '4WD'; gearbox: string; efficiency: string; boot: number }
+
+const driveLabel: Record<Specs['drive'], string> = {
+  FWD: 'front-wheel drive',
+  RWD: 'rear-wheel drive',
+  AWD: 'all-wheel drive',
+  '4WD': 'four-wheel drive',
+}
+
+function efficiencySentence(efficiency: string) {
+  if (efficiency.endsWith(' range')) return efficiency.replace(' range', ' of range')
+  const [ev, fuel] = efficiency.split(' · ')
+  if (fuel) return `${ev.replace(' EV', ' on electricity')}, then ${fuel}`
+  return efficiency
+}
+
+export function carNotes(car: Car, miles: number) {
+  const s = specs[car.id]
+  const drive = driveLabel[s.drive]
+  return [
+    { label: 'Power', value: `${s.hp} hp` },
+    { label: 'Drive', value: drive.charAt(0).toUpperCase() + drive.slice(1) },
+    { label: '0–100', value: `${s.accel} s` },
+    { label: 'Top speed', value: `${s.topSpeed} km/h` },
+    { label: 'Engine', value: s.gearbox },
+    { label: 'Efficiency', value: efficiencySentence(s.efficiency) },
+    { label: 'Seats', value: String(car.seats) },
+    { label: 'Boot', value: `${s.boot.toLocaleString()} L` },
+    { label: 'Mileage', value: `${miles.toLocaleString()} m` },
+  ]
+}
 
 export const specs: Record<string, Specs> = {
   'toyota-camry': { hp: 225, accel: 7.8, topSpeed: 180, drive: 'FWD', gearbox: 'e-CVT', efficiency: '4.4 L/100km', boot: 428 },
@@ -61,6 +98,9 @@ export const specs: Record<string, Specs> = {
   'tesla-model-3': { hp: 498, accel: 4.4, topSpeed: 201, drive: 'AWD', gearbox: 'Single-speed', efficiency: '629 km range', boot: 594 },
   'tesla-model-y': { hp: 514, accel: 4.8, topSpeed: 201, drive: 'AWD', gearbox: 'Single-speed', efficiency: '586 km range', boot: 854 },
   'tesla-model-s': { hp: 670, accel: 3.2, topSpeed: 250, drive: 'AWD', gearbox: 'Single-speed', efficiency: '634 km range', boot: 793 },
+  'chevy-malibu': { hp: 163, accel: 8.8, topSpeed: 210, drive: 'FWD', gearbox: 'CVT', efficiency: '8.1 L/100km', boot: 445 },
+  'chevy-equinox': { hp: 175, accel: 9.4, topSpeed: 190, drive: 'FWD', gearbox: 'CVT', efficiency: '8.7 L/100km', boot: 844 },
+  'chevy-tahoe': { hp: 355, accel: 7.2, topSpeed: 180, drive: '4WD', gearbox: '10-speed auto', efficiency: '14.7 L/100km', boot: 722 },
 }
 
 // Commons page with author + license (CC BY-SA needs attribution).
