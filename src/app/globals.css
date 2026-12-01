@@ -1,0 +1,142 @@
+@import 'tailwindcss';
+
+/* Fonts come from next/font CSS variables set on <html>. */
+@theme inline {
+  --font-display: var(--font-michroma), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-oxanium), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  /* Surfaces, darkest first */
+  --color-void: #01040a;
+  --color-abyss: #030b16;
+  --color-panel: #030a13;
+  --color-line: rgb(110 160 255 / 0.16);
+
+  /* Text */
+  --color-ink: #e6eeff;
+  --color-mute: #a3b1cc;
+
+  /* Neon accents: cyan → azure → violet */
+  --color-ice: #9fd4ff; /* panel edges */
+  --color-cyan: #27e1ff;
+  --color-azure: #3a7bff;
+  --color-violet: #9a5bff;
+  --color-alert: #ff4d7a;
+
+  --tracking-hud: 0.18em;
+  --bevel: 9px;
+
+  --animate-blink: blink 2s ease-in-out infinite;
+  --animate-edge-spin: edge-spin 2.4s linear infinite;
+  @keyframes blink {
+    50% { opacity: 0.35; }
+  }
+  @keyframes edge-spin {
+    to { --edge-angle: 630deg; }
+  }
+}
+
+/* Angle of the call-to-action border gradient; animatable so the border can rotate on hover. */
+@property --edge-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 270deg;
+}
+
+/* CTA border: cyan on the left through azure to violet on the right (conic, so it can spin). */
+@utility cta-edge {
+  background: conic-gradient(
+    from var(--edge-angle),
+    var(--color-cyan), var(--color-azure), var(--color-violet), var(--color-azure), var(--color-cyan)
+  );
+}
+
+/* Notched-corner card shape used by every panel and button. */
+@utility bevel {
+  clip-path: polygon(
+    var(--bevel) 0, calc(100% - var(--bevel)) 0, 100% var(--bevel), 100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%, var(--bevel) 100%, 0 calc(100% - var(--bevel)), 0 var(--bevel)
+  );
+}
+
+/* Small uppercase HUD label. */
+@utility hud {
+  font-size: 0.6875rem;
+  letter-spacing: var(--tracking-hud);
+  text-transform: uppercase;
+}
+
+/* Thin panel border: bright at the top-left and bottom-right corners, dim along the sides. */
+@utility panel-edge {
+  background: linear-gradient(
+    135deg,
+    var(--color-ice) 0,
+    color-mix(in oklab, var(--color-ice) 38%, transparent) 9%,
+    color-mix(in oklab, var(--color-ice) 22%, transparent) 50%,
+    color-mix(in oklab, var(--color-ice) 38%, transparent) 91%,
+    var(--color-ice) 100%
+  );
+}
+
+/* Near-black room with no colour haze: a few distant particles and a dark vignette. */
+@utility scene {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgb(160 200 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 31% 64%, rgb(160 200 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 68% 17%, rgb(160 200 255 / 0.45), transparent),
+    radial-gradient(1px 1px at 86% 58%, rgb(160 200 255 / 0.4), transparent),
+    radial-gradient(1px 1px at 44% 9%, rgb(160 200 255 / 0.35), transparent),
+    radial-gradient(1px 1px at 93% 31%, rgb(160 200 255 / 0.35), transparent),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.6)),
+    var(--color-void);
+}
+
+/* The pages float over the full-screen 3D scene. Empty space lets drags through to the car; only real
+   interface (cards, links, controls) catches the pointer. */
+@utility hud-layer {
+  pointer-events: none;
+  & :where(a, button, input, select, label, section, header) {
+    pointer-events: auto;
+  }
+}
+
+/* Page choreography (see Stagger.tsx): each piece slides in from --dx/--dy on mount, one after another by --i,
+   and slides back out when its page is flagged [data-leaving]. */
+@keyframes stagger-in {
+  from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)); filter: blur(6px); }
+}
+@keyframes stagger-out {
+  to { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)); filter: blur(6px); }
+}
+@utility stagger {
+  animation: stagger-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 80ms + 150ms);
+  [data-leaving] & {
+    animation: stagger-out 0.45s cubic-bezier(0.55, 0, 0.9, 0.3) forwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+}
+
+@layer base {
+  /* No visible scrollbars anywhere; pages that are longer than the screen still scroll. */
+  html { color-scheme: dark; scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+  /* Desktop: the whole interface scales with the window, like a fixed-layout console. Everything is sized in rem,
+     so one number does it. 16px at 1440x900 (the design size); smaller windows shrink it so the console still
+     fits one screen, and it never grows past 16px. Phones keep the browser default. */
+  @media (min-width: 64rem) {
+    html { font-size: clamp(10px, min(1.111vw, 1.78vh), 16px); }
+  }
+  body { @apply scene min-h-dvh font-sans text-ink antialiased; }
+
+  input, select {
+    @apply w-full border border-line bg-abyss/80 px-3 py-2.5 text-sm text-ink outline-none transition;
+    @apply focus:border-cyan/70 focus:shadow-[0_0_0_3px_rgb(39_225_255/0.15)];
+  }
+  input[type='checkbox'] { @apply size-4 p-0 accent-cyan; }
+}

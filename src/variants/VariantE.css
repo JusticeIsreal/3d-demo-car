@@ -306,6 +306,7 @@
   width: 100%;
   height: min(52vh, 460px);
   z-index: 1;
+  overflow: hidden;
 }
 .ve-viewer.is-photo {
   z-index: 4;
@@ -812,6 +813,7 @@
     margin: 4px 16px 12px;
   }
   .ve-offer {
+    order: -1;
     align-self: flex-end;
   }
   .ve-shot-row {

@@ -1,6 +1,6 @@
 export type Car = {
   id: string
-  brand: (typeof brands)[number]
+  brand: string
   model: string
   year: number
   category: 'Sedan' | 'SUV'
@@ -12,7 +12,6 @@ export type Car = {
 }
 
 export const brands = ['Toyota', 'Mercedes-Benz', 'BMW', 'Tesla', 'Chevy'] as const
-
 const commons = 'https://upload.wikimedia.org/wikipedia/commons/'
 
 export const cars: Car[] = [
@@ -22,21 +21,18 @@ export const cars: Car[] = [
     image: commons + '2/2d/2024_Toyota_RAV4_Prime_XSE_Premium_in_Silver_Sky_with_Midnight_Black_roof%2C_front_left.jpg' },
   { id: 'toyota-land-cruiser', brand: 'Toyota', model: 'Land Cruiser 250', year: 2024, category: 'SUV', seats: 5, fuel: 'Hybrid', dailyRate: 119,
     image: commons + 'e/e8/2024_Toyota_Land_Cruiser_250_VX_in_Platinum_White_Pearl_Mica%2C_front_left.jpg' },
-
   { id: 'mercedes-c-class', brand: 'Mercedes-Benz', model: 'C-Class', year: 2023, category: 'Sedan', seats: 5, fuel: 'Mild hybrid', dailyRate: 99,
     image: commons + '2/24/Mercedes-Benz_W206_IMG_5796.jpg' },
   { id: 'mercedes-e-class', brand: 'Mercedes-Benz', model: 'E-Class', year: 2024, category: 'Sedan', seats: 5, fuel: 'Mild hybrid', dailyRate: 139,
     image: commons + 'f/fd/Mercedes-Benz_W214_1X7A1841.jpg' },
   { id: 'mercedes-gle', brand: 'Mercedes-Benz', model: 'GLE', year: 2023, category: 'SUV', seats: 5, fuel: 'Mild hybrid', dailyRate: 159,
     image: commons + '8/8b/Mercedes-Benz_GLE_350_d_4MATIC_AMG_Line_%28V_167%29_%E2%80%93_f_18042021.jpg' },
-
   { id: 'bmw-3-series', brand: 'BMW', model: '3 Series', year: 2023, category: 'Sedan', seats: 5, fuel: 'Petrol', dailyRate: 95,
     image: commons + 'e/e4/2019_BMW_318d_SE_Automatic_2.0_Front.jpg' },
   { id: 'bmw-5-series', brand: 'BMW', model: '5 Series', year: 2024, category: 'Sedan', seats: 5, fuel: 'Petrol', dailyRate: 139,
     image: commons + '8/86/BMW_G60_520i_1X7A2443.jpg' },
   { id: 'bmw-x5', brand: 'BMW', model: 'X5', year: 2023, category: 'SUV', seats: 5, fuel: 'Plug-in hybrid', dailyRate: 165,
     image: commons + '0/03/BMW_G05_45e_IMG_3714.jpg' },
-
   { id: 'tesla-model-3', brand: 'Tesla', model: 'Model 3', year: 2024, category: 'Sedan', seats: 5, fuel: 'Electric', dailyRate: 89,
     image: commons + 'a/ab/Tesla_Model_3_%282023%29_Autofr%C3%BChling_Ulm_IMG_9282.jpg' },
   { id: 'tesla-model-y', brand: 'Tesla', model: 'Model Y', year: 2025, category: 'SUV', seats: 5, fuel: 'Electric', dailyRate: 99,
@@ -52,8 +48,9 @@ export const cars: Car[] = [
     image: commons + 'd/d7/15-20_Chevrolet_Tahoe_LT.jpg' },
 ]
 
-// Approximate manufacturer figures for the trim in each photo; check before quoting to customers.
-export type Specs = { hp: number; accel: number; topSpeed: number; drive: 'FWD' | 'RWD' | 'AWD' | '4WD'; gearbox: string; efficiency: string; boot: number }
+// Cars with a side-profile photo at public/cars/<id>-side.webp; the rest only have the front three-quarter shot.
+const sideViews = new Set(['toyota-camry', 'toyota-rav4', 'toyota-land-cruiser', 'mercedes-c-class'])
+export const thumb = (car: Car) => `/cars/${car.id}${sideViews.has(car.id) ? '-side' : ''}.webp`
 
 const driveLabel: Record<Specs['drive'], string> = {
   FWD: 'front-wheel drive',
@@ -103,6 +100,8 @@ export const specs: Record<string, Specs> = {
   'chevy-tahoe': { hp: 355, accel: 7.2, topSpeed: 180, drive: '4WD', gearbox: '10-speed auto', efficiency: '14.7 L/100km', boot: 722 },
 }
 
+export const carById = (id: string) => cars.find((c) => c.id === id) ?? cars[0]
+
 // Commons page with author + license (CC BY-SA needs attribution).
 export const credit = (image: string) => `https://commons.wikimedia.org/wiki/File:${image.split('/').pop()}`
 
@@ -112,14 +111,9 @@ export const extras = [
   { id: 'child-seat', name: 'Child seat', perDay: 8 },
 ] as const
 
-// Paint options for the 3D view; null = the factory colour baked into the model.
-export const paints: [name: string, hex: string | null][] = [
-  ['Factory', null], ['Crimson', '#b51724'], ['Midnight', '#2a2d33'], ['Pearl', '#f4f1e8'], ['Ocean', '#215fa6'], ['Forest', '#2f6b4c'], ['Graphite', '#6b6e75'],
-]
+export const locations = ['College Park, MD', 'Silver Spring, MD', 'Arlington, VA']
 
-export const locations = ['Airport terminal', 'Downtown office', 'Central station']
-
-export const money = (n: number) => `$${n.toLocaleString()}`
+export const money = (n: number) => `$${n.toLocaleString('en-US')}`
 
 const DAY = 86_400_000
 
@@ -132,7 +126,14 @@ export function rentalDays(pickup: string, dropoff: string) {
   return Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / DAY) : 0
 }
 
-export function quote(car: Car, days: number, extraIds: string[]) {
-  const extrasPerDay = extras.filter((e) => extraIds.includes(e.id)).reduce((sum, e) => sum + e.perDay, 0)
-  return { base: car.dailyRate * days, extras: extrasPerDay * days, total: (car.dailyRate + extrasPerDay) * days }
+// A week costs 20% less than seven single days.
+export const weeklyRate = (car: Car) => Math.round(car.dailyRate * 7 * 0.8)
+
+// Full weeks at the weekly rate; leftover days at the daily rate, never more than another week.
+export function quote(car: Car, days: number, extraIds: readonly string[]) {
+  const weekly = weeklyRate(car)
+  const base = Math.floor(days / 7) * weekly + Math.min((days % 7) * car.dailyRate, weekly)
+  const extrasTotal = extras.filter((e) => extraIds.includes(e.id)).reduce((sum, e) => sum + e.perDay, 0) * days
+  return { base, extras: extrasTotal, total: base + extrasTotal }
 }
+export type Quote = ReturnType<typeof quote>

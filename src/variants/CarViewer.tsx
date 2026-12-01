@@ -107,9 +107,14 @@ export function CarViewer({
   if (mode !== "model") return null;
   return (
     <Canvas
-      style={{ position: "absolute", inset: 0 }}
+      style={{ position: "absolute", inset: 0, background: "transparent" }}
       camera={{ position: camera, fov: 30 }}
       dpr={[1, 2]}
+      gl={{ alpha: true }}
+      onCreated={({ gl, scene }) => {
+        gl.setClearColor(0x000000, 0);
+        scene.background = null;
+      }}
     >
       <ambientLight intensity={dark ? 1.6 : 1.2} />
       <directionalLight position={[5, 6, 4]} intensity={2.2} />
