@@ -2,8 +2,8 @@
 
 // Cockpit tilt for the side cards on desktop: the outer edge comes toward the viewer.
 const tilts = {
-  left: 'lg:origin-left lg:[transform:perspective(1100px)_rotateY(7deg)]',
-  right: 'lg:origin-right lg:[transform:perspective(1100px)_rotateY(-7deg)]',
+  left: 'lg:origin-left lg:[transform:perspective(900px)_rotateY(14deg)]',
+  right: 'lg:origin-right lg:[transform:perspective(900px)_rotateY(-14deg)]',
 }
 
 // Near-black notched card with a thin ice-blue edge and a soft outer glow.

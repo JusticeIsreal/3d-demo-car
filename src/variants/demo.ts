@@ -17,4 +17,4 @@ export const demo: Record<string, { rating: number; trips: number; available: nu
   'chevy-tahoe': { rating: 4.8, trips: 142, available: 2, colors: ['#1d1f22', '#f2f1ec', '#6b6f75'], odometer: 22150 },
 }
 
-export { money } from '../cars'
+export { money } from '../lib/cars'

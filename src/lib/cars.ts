@@ -52,6 +52,16 @@ export const cars: Car[] = [
 const sideViews = new Set(['toyota-camry', 'toyota-rav4', 'toyota-land-cruiser', 'mercedes-c-class'])
 export const thumb = (car: Car) => `/cars/${car.id}${sideViews.has(car.id) ? '-side' : ''}.webp`
 
+export type Specs = {
+  hp: number
+  accel: number
+  topSpeed: number
+  drive: 'FWD' | 'RWD' | 'AWD' | '4WD'
+  gearbox: string
+  efficiency: string
+  boot: number
+}
+
 const driveLabel: Record<Specs['drive'], string> = {
   FWD: 'front-wheel drive',
   RWD: 'rear-wheel drive',
@@ -126,13 +136,49 @@ export function rentalDays(pickup: string, dropoff: string) {
   return Number.isFinite(ms) && ms > 0 ? Math.ceil(ms / DAY) : 0
 }
 
+// Share taken off the daily total. A stay at 0 has no discount, so the card shows no save.
+export const weekDiscount = 0.2
+
 // A week costs 20% less than seven single days.
-export const weeklyRate = (car: Car) => Math.round(car.dailyRate * 7 * 0.8)
+export const weeklyRate = (car: Car) => Math.round(car.dailyRate * 7 * (1 - weekDiscount))
+
+export const stayOffers = [
+  { label: '3 days', days: 3, off: 0 },
+  { label: '1 week', days: 7, off: weekDiscount },
+  { label: '2 weeks', days: 14, off: weekDiscount },
+  { label: '1 month', days: 28, off: weekDiscount },
+] as const
+
+function stayPay(car: Car, days: number, off: number) {
+  const list = car.dailyRate * days
+  if (off <= 0) return list
+  // Full weeks at the shared week rate, so the card matches checkout.
+  if (days % 7 === 0 && off === weekDiscount) return (days / 7) * weeklyRate(car)
+  return Math.round(list * (1 - off))
+}
+
+export function priceNotes(car: Car) {
+  return {
+    stays: stayOffers.map((offer) => {
+      const pay = stayPay(car, offer.days, offer.off)
+      const save = car.dailyRate * offer.days - pay
+      return {
+        label: offer.label,
+        value: money(pay),
+        note: save > 0 ? `save ${money(save)}` : undefined,
+      }
+    }),
+    addons: extras.map((extra) => ({ label: extra.name, value: `${money(extra.perDay)} / day` })),
+  }
+}
 
 // Full weeks at the weekly rate; leftover days at the daily rate, never more than another week.
 export function quote(car: Car, days: number, extraIds: readonly string[]) {
   const weekly = weeklyRate(car)
-  const base = Math.floor(days / 7) * weekly + Math.min((days % 7) * car.dailyRate, weekly)
+  const offer = stayOffers.find((stay) => stay.days === days)
+  const base = offer
+    ? stayPay(car, offer.days, offer.off)
+    : Math.floor(days / 7) * weekly + Math.min((days % 7) * car.dailyRate, weekly)
   const extrasTotal = extras.filter((e) => extraIds.includes(e.id)).reduce((sum, e) => sum + e.perDay, 0) * days
   return { base, extras: extrasTotal, total: base + extrasTotal }
 }
