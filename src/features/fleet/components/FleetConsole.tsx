@@ -3,7 +3,7 @@ import Link from "next/link";
 import { telemetry } from "@/lib/telemetry";
 import { useAppSelector } from "@/store/hooks";
 import { selectCar } from "../slice/fleetSelectors";
-import { Stage } from "@/features/scene/components/Stage";
+import { CarStage } from "./CarStage";
 import { Stagger } from "@/features/scene/components/Stagger";
 import { TravelLink } from "@/features/scene/components/TravelLink";
 import { Cta, Label } from "@/components/ui";
@@ -31,7 +31,7 @@ export function FleetConsole() {
         </Stagger>
         <div className="flex min-h-0 min-w-0 flex-col items-center gap-3 lg:gap-4">
           <Stagger i={3} className="flex w-full flex-1 flex-col">
-            <Stage />
+            <CarStage />
           </Stagger>
           <Stagger i={3} className="w-full max-w-[350px] lg:hidden">
             <Stagger i={1} from="up" className="text-center">
