@@ -1,12 +1,11 @@
 "use client";
-import Link from "next/link";
-import { telemetry } from "@/lib/telemetry";
 import { useAppSelector } from "@/store/hooks";
 import { selectCar } from "../slice/fleetSelectors";
 import { CarStage } from "./CarStage";
 import { Stagger } from "@/features/scene/components/Stagger";
 import { TravelLink } from "@/features/scene/components/TravelLink";
-import { Cta, Label } from "@/components/ui";
+import { Cta, Panel } from "@/components/ui";
+import { Ticker } from "@/components/Ticker";
 import { FleetStrip } from "./FleetStrip";
 import { MobileDrawer } from "./MobileDrawer";
 import { PricingPanel } from "./PricingPanel";
@@ -17,7 +16,6 @@ import { UnitPanel } from "./UnitPanel";
 // The car itself is drawn behind all of this by SceneBackdrop; <Stage> just keeps its space open.
 export function FleetConsole() {
   const car = useAppSelector(selectCar);
-  const t = telemetry(car);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-8 lg:gap-5 lg:pt-5 lg:pb-3">
@@ -41,10 +39,30 @@ export function FleetConsole() {
             </Stagger>
             <MobileDrawer />
           </Stagger>
-          <Stagger i={4} className="w-full max-w-md">
+          {/* Phone: the button on its own (the price is in the summary bar above it). */}
+          <Stagger i={4} className="w-full max-w-md lg:hidden">
             <TravelLink href="/checkout" className="group block">
               <Cta>Reserve this car</Cta>
             </TravelLink>
+          </Stagger>
+          {/* Desktop: one glass bar with the daily price and the button, the single main action under the car. */}
+          <Stagger i={4} className="hidden w-full max-w-[40rem] lg:block">
+            <Panel padding="p-2">
+              <div className="flex items-center gap-2">
+                <p className="flex shrink-0 items-baseline gap-1.5 px-5">
+                  <Ticker
+                    value={car.dailyRate}
+                    prefix="$"
+                    className="text-[1.875rem] leading-none font-medium [text-shadow:0_0_14px_rgb(160_220_255/0.5)]"
+                  />
+                  <span className="hud text-cyan">/day</span>
+                </p>
+                <span aria-hidden className="h-10 w-px shrink-0 bg-linear-to-b from-transparent via-ice/40 to-transparent" />
+                <TravelLink href="/checkout" className="group block min-w-0 flex-1">
+                  <Cta>Reserve this car</Cta>
+                </TravelLink>
+              </div>
+            </Panel>
           </Stagger>
         </div>
         <Stagger

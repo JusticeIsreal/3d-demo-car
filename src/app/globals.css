@@ -4,6 +4,8 @@
 @theme inline {
   --font-display: var(--font-michroma), ui-sans-serif, sans-serif;
   --font-sans: var(--font-oxanium), ui-sans-serif, system-ui, sans-serif;
+  /* Telemetry numbers: monospaced so digits don't jump while they count. */
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @theme {
@@ -15,7 +17,7 @@
 
   /* Text */
   --color-ink: #e6eeff;
-  --color-mute: #a3b1cc;
+  --color-mute: #b6c3dc;
 
   /* Neon accents: cyan → azure → violet */
   --color-ice: #9fd4ff; /* panel edges */
@@ -60,9 +62,9 @@
   );
 }
 
-/* Small uppercase HUD label. */
+/* Small uppercase HUD label. 12px at the design size, the smallest text on the page. */
 @utility hud {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: var(--tracking-hud);
   text-transform: uppercase;
 }
@@ -77,6 +79,79 @@
     color-mix(in oklab, var(--color-ice) 38%, transparent) 91%,
     var(--color-ice) 100%
   );
+}
+
+/* Panel outline only: the bevel shape with the middle cut out (even-odd polygon), so a translucent panel shows the
+   scene through its face instead of the edge gradient. --ring sets the line width. */
+@utility bevel-ring {
+  --ring: 1px;
+  --rk: calc(var(--ring) * 0.42);
+  clip-path: polygon(evenodd,
+    var(--bevel) 0, calc(100% - var(--bevel)) 0, 100% var(--bevel), 100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%, var(--bevel) 100%, 0 calc(100% - var(--bevel)), 0 var(--bevel), var(--bevel) 0,
+    calc(var(--bevel) + var(--rk)) var(--ring), var(--ring) calc(var(--bevel) + var(--rk)),
+    var(--ring) calc(100% - var(--bevel) - var(--rk)), calc(var(--bevel) + var(--rk)) calc(100% - var(--ring)),
+    calc(100% - var(--bevel) - var(--rk)) calc(100% - var(--ring)), calc(100% - var(--ring)) calc(100% - var(--bevel) - var(--rk)),
+    calc(100% - var(--ring)) calc(var(--bevel) + var(--rk)), calc(100% - var(--bevel) - var(--rk)) var(--ring),
+    calc(var(--bevel) + var(--rk)) var(--ring)
+  );
+}
+
+/* Cyan-to-violet panel outline: bright at the top-left and bottom-right corners, dimmer along the sides. */
+@utility neon-edge {
+  background: linear-gradient(
+    135deg,
+    var(--color-cyan) 0,
+    color-mix(in oklab, var(--color-ice) 45%, transparent) 10%,
+    color-mix(in oklab, var(--color-azure) 30%, transparent) 50%,
+    color-mix(in oklab, var(--color-violet) 50%, transparent) 88%,
+    var(--color-violet) 100%
+  );
+}
+
+/* Frosted glass face: a faint cool tint over a blur of the 3D scene, lit from the top edge. */
+@utility glass {
+  background: linear-gradient(165deg, rgb(80 140 255 / 0.10), rgb(6 16 34 / 0.24) 34%, rgb(3 9 20 / 0.36));
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgb(200 228 255 / 0.12), inset 0 0 32px rgb(60 130 255 / 0.07);
+}
+
+/* Light that sweeps across a panel's face and edge on hover (see .glass-panel below). Parked off to the right. */
+@utility panel-sweep {
+  background: linear-gradient(105deg, transparent 38%, rgb(170 220 255 / 0.09) 48%, rgb(180 150 255 / 0.07) 52%, transparent 62%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+}
+@utility edge-sweep {
+  background: linear-gradient(105deg, transparent 40%, var(--color-cyan) 48%, var(--color-violet) 54%, transparent 62%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel-sweep, .edge-sweep { transition: background-position 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s; }
+}
+.glass-panel:hover :where(.panel-sweep, .edge-sweep) { background-position: 0 0; }
+.glass-panel:hover .edge-sweep { opacity: 1; }
+
+/* Thin glowing spec bar; set --v (0 to 1) on the fill. It grows in on mount and glides when the car changes. */
+@utility spec-bar {
+  height: 3px;
+  background: rgb(110 160 255 / 0.12);
+  & > span {
+    display: block;
+    height: 100%;
+    width: calc(var(--v, 0) * 100%);
+    background: linear-gradient(90deg, var(--color-cyan), var(--color-azure) 70%, var(--color-violet));
+    box-shadow: 0 0 8px rgb(39 225 255 / 0.65);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & > span { transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); animation: bar-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards; }
+  }
+}
+@keyframes bar-in {
+  from { width: 0; }
 }
 
 /* Near-black room with no colour haze: a few distant particles and a dark vignette. */

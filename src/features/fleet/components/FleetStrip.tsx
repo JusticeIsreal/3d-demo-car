@@ -2,11 +2,10 @@
 import Image from "next/image";
 import { preload } from "react-dom";
 import { cars, thumb } from "@/lib/cars";
-import { telemetry } from "@/lib/telemetry";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectCar, selectPage } from "../slice/fleetSelectors";
-import { nextPage, PAGE_SIZE, PAGES, select } from "../slice/fleetSlice";
-import { Chevrons, Dot, Label, Panel } from "@/components/ui";
+import { nextPage, PAGE_SIZE, select } from "../slice/fleetSlice";
+import { Chevrons, Panel } from "@/components/ui";
 
 // Hologram tint per slot, cyan → violet across the strip like the reference: [hue-rotate, outline colour].
 const tints = [
@@ -32,9 +31,9 @@ export function FleetStrip() {
           className="group hidden items-center p-4 lg:flex"
         >
           <span
-            className="hud flex w-full items-center gap-3
-           border border-mute/40
-           px-4 py-3 text-ink transition group-hover:border-cyan/60 group-hover:text-cyan"
+            className="hud flex w-full items-center gap-3 whitespace-nowrap
+           border border-ice/30 bg-azure/5
+           px-4 py-3 text-ink transition group-hover:border-cyan/70 group-hover:text-cyan group-hover:shadow-[0_0_14px_rgb(39_225_255/0.3)]"
           >
             <Chevrons className="size-4" /> Browse fleet
           </span>
@@ -55,7 +54,7 @@ export function FleetStrip() {
                 <button
                   onClick={() => dispatch(select(car.id))}
                   aria-pressed={active}
-                  className={`group min-w-0 flex-1 px-2 py-1 text-center  transition ${active ? "bg-azure/8 outline outline-azure/30" : ""}`}
+                  className={`group min-w-0 flex-1 px-2 py-1 text-center  transition ${active ? "bg-azure/10 outline outline-cyan/40 shadow-[inset_0_0_18px_rgb(58_123_255/0.25)]" : "hover:bg-azure/5"}`}
                 >
                   <Image
                     src={thumb(car)}
@@ -68,7 +67,7 @@ export function FleetStrip() {
                     }}
                   />
                   {/* <span className="hud mt-1 block text-ink">Unit {telemetry(car).unit}</span> */}
-                  <span className="hud block truncate text-[0.625rem] text-ink/85 sm:text-[0.6875rem]">
+                  <span className={`hud block truncate text-[0.625rem] sm:text-[0.75rem] ${active ? "text-cyan" : "text-ink/90"}`}>
                     <span className="hidden sm:inline">{car.brand} </span>
                     {car.model}
                   </span>
