@@ -6,6 +6,7 @@ import { Stagger } from "@/features/scene/components/Stagger";
 import { TravelLink } from "@/features/scene/components/TravelLink";
 import { Cta, Panel } from "@/components/ui";
 import { Ticker } from "@/components/Ticker";
+import { Magnetic, PointerTilt } from "@/components/Motion";
 import { FleetStrip } from "./FleetStrip";
 import { MobileDrawer } from "./MobileDrawer";
 import { PricingPanel } from "./PricingPanel";
@@ -25,7 +26,9 @@ export function FleetConsole() {
           from="left"
           className="hidden min-w-0 self-start lg:block"
         >
-          <UnitPanel />
+          <PointerTilt>
+            <UnitPanel />
+          </PointerTilt>
         </Stagger>
         <div className="flex min-h-0 min-w-0 flex-col items-center gap-3 lg:gap-4">
           <Stagger i={3} className="flex w-full flex-1 flex-col">
@@ -58,9 +61,11 @@ export function FleetConsole() {
                   <span className="hud text-cyan">/day</span>
                 </p>
                 <span aria-hidden className="h-10 w-px shrink-0 bg-linear-to-b from-transparent via-ice/40 to-transparent" />
-                <TravelLink href="/checkout" className="group block min-w-0 flex-1">
-                  <Cta>Reserve this car</Cta>
-                </TravelLink>
+                <Magnetic className="min-w-0 flex-1">
+                  <TravelLink href="/checkout" className="group block">
+                    <Cta>Reserve this car</Cta>
+                  </TravelLink>
+                </Magnetic>
               </div>
             </Panel>
           </Stagger>
@@ -70,7 +75,9 @@ export function FleetConsole() {
           from="right"
           className="hidden min-w-0 self-start lg:block"
         >
-          <PricingPanel />
+          <PointerTilt>
+            <PricingPanel />
+          </PointerTilt>
         </Stagger>
       </div>
       <Stagger i={6}>

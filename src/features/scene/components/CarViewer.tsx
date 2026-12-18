@@ -2,13 +2,14 @@
 // 3D car on a neon turntable, drawn full-screen behind the pages by SceneBackdrop. Client-only: load via next/dynamic.
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Center, Environment, Grid, Lightformer, MeshReflectorMaterial, OrbitControls, Sparkles, useGLTF, useProgress } from '@react-three/drei'
+import { Center, ContactShadows, Environment, Grid, Lightformer, MeshReflectorMaterial, OrbitControls, Sparkles, useGLTF, useProgress } from '@react-three/drei'
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import type { View } from '../slice/sceneSelectors'
 import { STAGE_ID } from './Stage'
+import { dressCar } from './carMaterial'
 
 // react-three-fiber 9 still creates a THREE.Clock internally, which three r183+ reports as deprecated on every load.
 // Nothing in this app can change that, so drop that one message; every other three.js log passes through unchanged.
@@ -21,7 +22,7 @@ THREE.setConsoleFunction((type, message, ...rest) => {
 const CYAN = new THREE.Color('#27e1ff')
 const VIOLET = new THREE.Color('#9a5bff')
 const CAR_LENGTH = 4
-const R = CAR_LENGTH * 0.62 // turntable radius
+const R = CAR_LENGTH * 0.56 // turntable radius: the car fills most of the disc, like a showroom plinth
 
 const FOV = 38
 const TARGET = new THREE.Vector3(0, 0.45, 0) // just under the car's waistline
@@ -34,7 +35,7 @@ const { damp, degToRad } = THREE.MathUtils
 //   tall  full height, car roof to the front edge of the base
 // Both are generous on purpose: perspective makes the near edge of the base wider than it is at the car.
 const FIT: Record<View, { wide: number; tall: number }> = {
-  fleet: { wide: R * 1.55, tall: 3.0 },
+  fleet: { wide: R * 1.0, tall: 2.2 },
   checkout: { wide: R * 1.32, tall: 2.85 },
 }
 
@@ -95,7 +96,7 @@ function neonRing(radius: number, tube: number, boost = 1) {
   return g
 }
 
-const ring = neonRing(R, R * 0.009, 1.8)
+const ring = neonRing(R, R * 0.009, 2.6)
 const halo = neonRing(R, R * 0.028) // one soft pass around the ring; anything wider smears colour over the disc
 const flat = { 'rotation-x': -Math.PI / 2 } as const
 
@@ -263,7 +264,7 @@ function Effects() {
   const wide = useThree((s) => s.size.width >= 1024)
   return (
     <EffectComposer multisampling={wide ? 4 : 0}>
-      <Bloom mipmapBlur luminanceThreshold={1.25} luminanceSmoothing={0.15} intensity={wide ? 0.85 : 0.5} radius={0.72} />
+      <Bloom mipmapBlur luminanceThreshold={1.6} luminanceSmoothing={0.12} intensity={wide ? 0.85 : 0.5} radius={0.72} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.32} darkness={0.62} />
     </EffectComposer>
@@ -297,7 +298,7 @@ function Car({ id, leaving = false, instant = false }: { id: string; leaving?: b
   const { scene } = useGLTF(`/models/${id}.glb`)
   // Every GLB is scaled to the same length so one camera framing fits them all.
   const { model, footprint } = useMemo(() => {
-    const model = scene.clone(true)
+    const model = dressCar(scene)
     const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3())
     const k = CAR_LENGTH / Math.max(size.x, size.z)
     model.scale.setScalar(k)
@@ -326,6 +327,29 @@ function Car({ id, leaving = false, instant = false }: { id: string; leaving?: b
         <meshBasicMaterial map={blobShadow()} transparent depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
+  )
+}
+
+// Car switch: a bright ring of light rises up through the arriving car and fades, and the turntable flashes.
+const SWEEP = new THREE.Color('#7fe8ff').multiplyScalar(3.2)
+function SwitchSweep() {
+  const ring = useRef<THREE.Mesh>(null)
+  const t = useRef(0)
+  useFrame((_, dt) => {
+    const mesh = ring.current
+    if (!mesh || t.current >= 1) return
+    t.current = Math.min(t.current + dt / 1.1, 1)
+    const p = easeOut(t.current)
+    mesh.position.y = 0.02 + p * 1.7
+    const mat = mesh.material as THREE.MeshBasicMaterial
+    mat.opacity = Math.sin(Math.PI * t.current) * 0.55
+    mesh.visible = t.current < 1
+  })
+  return (
+    <mesh ref={ring}>
+      <cylinderGeometry args={[R * 0.92, R * 0.92, 0.05, 96, 1, true]} />
+      <meshBasicMaterial color={SWEEP} transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+    </mesh>
   )
 }
 
@@ -370,6 +394,9 @@ export function CarViewer({ id, previousId, view }: { id: string; previousId: st
       <Suspense fallback={<ScanLoader />}>
         <Car key={id} id={id} instant={!previousId} />
       </Suspense>
+      {previousId && <SwitchSweep key={`sweep-${id}`} />}
+      {/* Contact shadow under the tyres, on top of the soft footprint blob each car carries. */}
+      <ContactShadows position-y={0.016} scale={R * 2} resolution={512} far={1.4} blur={2.4} opacity={0.8} color="#000206" />
       {previousId && (
         <Suspense fallback={null}>
           <Car key={`${previousId}>${id}`} id={previousId} leaving />

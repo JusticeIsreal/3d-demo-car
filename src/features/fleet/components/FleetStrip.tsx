@@ -1,7 +1,8 @@
 "use client";
 import Image from "next/image";
-import { preload } from "react-dom";
+import { useEffect } from "react";
 import { cars, thumb } from "@/lib/cars";
+import { prefetchModel, prefetchWhenIdle } from "@/lib/prefetch";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectCar, selectPage } from "../slice/fleetSelectors";
 import { nextPage, PAGE_SIZE, select } from "../slice/fleetSlice";
@@ -19,9 +20,10 @@ export function FleetStrip() {
   const page = useAppSelector(selectPage);
   const selectedId = useAppSelector(selectCar).id;
   const shown = cars.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-  // Fetch the models of the cars on offer ahead of the click, so picking one swaps without a wait.
-  for (const car of shown)
-    preload(`/models/${car.id}.glb`, { as: "fetch", crossOrigin: "anonymous" });
+  // Only the selected car's model is preloaded (layout.tsx). The cars on offer here are fetched once the browser is
+  // idle, or straight away when hovered, so picking one still swaps without a wait.
+  const shownIds = shown.map((car) => car.id).join(",");
+  useEffect(() => prefetchWhenIdle(shownIds.split(",")), [shownIds]);
 
   return (
     <Panel padding="p-0">
@@ -53,6 +55,8 @@ export function FleetStrip() {
                 )}
                 <button
                   onClick={() => dispatch(select(car.id))}
+                  onPointerEnter={() => prefetchModel(car.id)}
+                  onFocus={() => prefetchModel(car.id)}
                   aria-pressed={active}
                   className={`group min-w-0 flex-1 px-2 py-1 text-center  transition ${active ? "bg-azure/10 outline outline-cyan/40 shadow-[inset_0_0_18px_rgb(58_123_255/0.25)]" : "hover:bg-azure/5"}`}
                 >

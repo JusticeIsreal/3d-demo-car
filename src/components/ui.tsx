@@ -14,13 +14,16 @@ const tilts = {
 // from seeing the scene, so nothing above the glass face may carry one.
 export function Panel({ children, className = '', padding = 'p-5', tilt }: { children: React.ReactNode; className?: string; padding?: string; tilt?: keyof typeof tilts }) {
   return (
-    <section className={`glass-panel relative ${tilt ? tilts[tilt] : ''} ${className}`}>
-      <span aria-hidden className="pointer-events-none absolute -inset-px opacity-70 blur-[5px]">
-        <span className="bevel-ring neon-edge absolute inset-0 [--ring:2px]" />
+    <section className={`glass-panel relative [--bevel-outer:var(--bevel)] ${tilt ? tilts[tilt] : ''} ${className}`}>
+      <span aria-hidden className="pointer-events-none absolute -inset-0.5 opacity-80 blur-[7px]">
+        <span className="bevel-ring neon-edge absolute inset-0 [--ring:3px]" />
       </span>
       <div className={`bevel glass relative h-full ${padding}`}>{children}</div>
       <span aria-hidden className="bevel panel-sweep pointer-events-none absolute inset-0" />
+      {/* Double border: the bright outer bevel line and a fainter hairline a few px inside it, both following the
+          notched corners (the inner one's corner cut is smaller by the inset times tan 22.5deg). */}
       <span aria-hidden className="bevel-ring neon-edge pointer-events-none absolute inset-0" />
+      <span aria-hidden className="bevel-ring pointer-events-none absolute inset-[5px] bg-[linear-gradient(135deg,rgb(39_225_255/0.6),rgb(159_212_255/0.28)_50%,rgb(154_91_255/0.6))] [--bevel:calc(var(--bevel-outer)-2px)]" />
       <span aria-hidden className="bevel-ring edge-sweep pointer-events-none absolute inset-0 [--ring:1.5px]" />
       <Brackets />
     </section>
@@ -31,10 +34,10 @@ export function Panel({ children, className = '', padding = 'p-5', tilt }: { chi
 const Brackets = () => (
   <>
     {[
-      'top-[-4px] left-[-4px] border-t border-l border-cyan/80',
-      'top-[-4px] right-[-4px] border-t border-r border-violet/60',
-      'bottom-[-4px] left-[-4px] border-b border-l border-cyan/60',
-      'bottom-[-4px] right-[-4px] border-b border-r border-violet/80',
+      'top-[-5px] left-[-5px] border-t-2 border-l-2 border-cyan/90',
+      'top-[-5px] right-[-5px] border-t border-r border-violet/70',
+      'bottom-[-5px] left-[-5px] border-b border-l border-cyan/70',
+      'bottom-[-5px] right-[-5px] border-b-2 border-r-2 border-violet/90',
     ].map((place) => (
       <span key={place} aria-hidden className={`pointer-events-none absolute size-3 ${place}`} />
     ))}
